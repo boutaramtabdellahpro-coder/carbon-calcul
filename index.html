@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mon Empreinte Carbone — IA</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Space+Mono:wght@400;700&display=swap');
+
+  :root {
+    --bg: #0d1117;
+    --surface: #161b22;
+    --surface2: #1c2128;
+    --border: #30363d;
+    --green: #3fb950;
+    --green-dim: #1a3a20;
+    --green-glow: rgba(63,185,80,0.15);
+    --amber: #d29922;
+    --red: #f85149;
+    --text: #e6edf3;
+    --muted: #8b949e;
+    --user-bubble: #1f3a5f;
+    --user-border: #2d5a8e;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Space Grotesk', sans-serif;
+    height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  /* HEADER */
+  header {
+    padding: 16px 24px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: var(--surface);
+    flex-shrink: 0;
+  }
+
+  .logo {
+    width: 36px; height: 36px;
+    background: var(--green-dim);
+    border: 1px solid var(--green);
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+  }
+
+  header h1 {
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: -0.3px;
+  }
+
+  header p {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 1px;
+  }
+
+  .status-dot {
+    margin-left: auto;
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--green);
+    box-shadow: 0 0 6px var(--green);
+    animation: pulse 2s infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+  }
+
+  /* CHAT AREA */
+  #chat {
+    flex: 1;
+    overflow-y: auto;
+    padding: 24px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    scroll-behavior: smooth;
+  }
+
+  #chat::-webkit-scrollbar { width: 4px; }
+  #chat::-webkit-scrollbar-track { background: transparent; }
+  #chat::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+  /* MESSAGES */
+  .msg {
+    display: flex;
+    gap: 10px;
+    max-width: 720px;
+    width: 100%;
+  }
+
+  .msg.user { margin-left: auto; flex-direction: row-reverse; }
+
+  .avatar {
+    width: 32px; height: 32px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px;
+    margin-top: 2px;
+  }
+
+  .msg.ai .avatar {
+    background: var(--green-dim);
+    border: 1px solid var(--green);
+  }
+
+  .msg.user .avatar {
+    background: var(--user-bubble);
+    border: 1px solid var(--user-border);
+  }
+
+  .bubble {
+    padding: 12px 16px;
+    border-radius: 12px;
+    font-size: 14px;
+    line-height: 1.65;
+    max-width: calc(100% - 44px);
+  }
+
+  .msg.ai .bubble {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-top-left-radius: 4px;
+  }
+
+  .msg.user .bubble {
+    background: var(--user-bubble);
+    border: 1px solid var(--user-border);
+    border-top-right-radius: 4px;
+  }
+
+  /* CARBON CARD */
+  .carbon-card {
+    margin-top: 12px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px;
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+  }
+
+  .carbon-card h3 {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--green);
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .bar-row {
+    margin-bottom: 8px;
+  }
+
+  .bar-label {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 3px;
+    color: var(--muted);
+  }
+
+  .bar-label span:last-child { color: var(--text); }
+
+  .bar-track {
+    height: 6px;
+    background: var(--border);
+    border-radius: 3px;
+    overflow: hidden;
+  }
+
+  .bar-fill {
+    height: 100%;
+    border-radius: 3px;
+    transition: width 0.8s cubic-bezier(0.4,0,0.2,1);
+  }
+
+  .bar-fill.transport { background: #58a6ff; }
+  .bar-fill.food { background: #3fb950; }
+  .bar-fill.energy { background: #d29922; }
+  .bar-fill.other { background: #bc8cff; }
+
+  .total-row {
+    margin-top: 12px;
+    padding-top: 10px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .total-row .label { color: var(--muted); font-size: 11px; }
+  .total-row .value {
+    font-size: 20px;
+    font-weight: 700;
+    font-family: 'Space Grotesk', sans-serif;
+  }
+
+  .total-row .value.low { color: var(--green); }
+  .total-row .value.mid { color: var(--amber); }
+  .total-row .value.high { color: var(--red); }
+
+  .compare-text {
+    margin-top: 8px;
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 11px;
+    color: var(--muted);
+    line-height: 1.5;
+  }
+
+  /* TYPING INDICATOR */
+  .typing-indicator {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 14px 16px;
+  }
+
+  .typing-indicator span {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--green);
+    animation: bounce 1.2s infinite;
+  }
+  .typing-indicator span:nth-child(2) { animation-delay: 0.2s; }
+  .typing-indicator span:nth-child(3) { animation-delay: 0.4s; }
+
+  @keyframes bounce {
+    0%, 60%, 100% { transform: translateY(0); opacity: 0.4; }
+    30% { transform: translateY(-5px); opacity: 1; }
+  }
+
+  /* QUICK REPLIES */
+  .quick-replies {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 4px;
+  }
+
+  .quick-btn {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 6px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-family: 'Space Grotesk', sans-serif;
+    cursor: pointer;
+    transition: border-color 0.15s, background 0.15s;
+  }
+
+  .quick-btn:hover {
+    border-color: var(--green);
+    background: var(--green-dim);
+    color: var(--green);
+  }
+
+  /* INPUT AREA */
+  #input-area {
+    padding: 16px 20px;
+    border-top: 1px solid var(--border);
+    background: var(--surface);
+    flex-shrink: 0;
+  }
+
+  .input-row {
+    display: flex;
+    gap: 10px;
+    align-items: flex-end;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 10px 14px;
+    transition: border-color 0.2s;
+  }
+
+  .input-row:focus-within {
+    border-color: var(--green);
+    box-shadow: 0 0 0 3px var(--green-glow);
+  }
+
+  #user-input {
+    flex: 1;
+    background: none;
+    border: none;
+    outline: none;
+    color: var(--text);
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 14px;
+    resize: none;
+    max-height: 120px;
+    line-height: 1.5;
+  }
+
+  #user-input::placeholder { color: var(--muted); }
+
+  #send-btn {
+    background: var(--green);
+    border: none;
+    border-radius: 8px;
+    width: 34px; height: 34px;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    transition: opacity 0.15s, transform 0.1s;
+    flex-shrink: 0;
+  }
+
+  #send-btn:hover { opacity: 0.85; }
+  #send-btn:active { transform: scale(0.95); }
+  #send-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+
+  #send-btn svg { fill: #0d1117; }
+
+  .hint {
+    margin-top: 8px;
+    font-size: 11px;
+    color: var(--muted);
+    text-align: center;
+  }
+
+  /* Markdown-ish styling inside bubbles */
+  .bubble strong { color: var(--green); font-weight: 600; }
+  .bubble em { color: var(--amber); font-style: normal; font-weight: 500; }
+  .bubble ul { padding-left: 16px; margin-top: 6px; }
+  .bubble li { margin-bottom: 3px; }
+
+  @media (max-width: 480px) {
+    #chat { padding: 16px 12px; }
+    #input-area { padding: 12px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">🌿</div>
+  <div>
+    <h1>Empreinte Carbone IA</h1>
+    <p>Calculateur conversationnel</p>
+  </div>
+  <div class="status-dot"></div>
+</header>
+
+<div id="chat"></div>
+
+<div id="input-area">
+  <div class="input-row">
+    <textarea id="user-input" rows="1" placeholder="Décrivez votre mode de vie..." autocomplete="off"></textarea>
+    <button id="send-btn" onclick="sendMessage()">
+      <svg viewBox="0 0 16 16" width="16" height="16"><path d="M.989 8 .064 2.68a1.342 1.342 0 0 1 1.85-1.462l13.402 5.744a1.13 1.13 0 0 1 0 2.076L1.913 14.782a1.342 1.342 0 0 1-1.85-1.463L.99 8Zm.603-5.288L2.38 7.25h4.87a.75.75 0 0 1 0 1.5H2.38l-.788 4.538L13.929 8Z"/></svg>
+    </button>
+  </div>
+  <p class="hint">Entrée pour envoyer · Maj+Entrée pour nouvelle ligne</p>
+</div>
+
+<script>
+const SYSTEM_PROMPT = `Tu es un assistant expert en empreinte carbone. Ton rôle est d'aider les utilisateurs à estimer et comprendre leur empreinte carbone personnelle en français.
+
+COMPORTEMENT :
+- Pose des questions naturelles pour collecter les infos manquantes (transport, alimentation, énergie, achats)
+- Quand tu as assez d'infos sur une ou plusieurs catégories, calcule et affiche les résultats
+- Sois conversationnel, encourageant, et précis dans tes calculs
+- Utilise **gras** pour les chiffres importants et *italique* pour les recommandations clés
+
+FACTEURS D'ÉMISSION (kg CO₂e) :
+Transport: voiture essence ~0.21/km, diesel ~0.17/km, électrique ~0.05/km, avion court-courrier ~0.255/km-passager, avion long-courrier ~0.195/km-passager, train ~0.006/km, bus ~0.089/km
+Alimentation/an: viande rouge quotidien ~3000kg, viande rouge 3x/semaine ~1500kg, végétarien ~700kg, vegan ~500kg — ajuste selon fréquence réelle
+Énergie: gaz naturel ~0.227/kWh, électricité France ~0.052/kWh, fioul ~0.324/kWh — maison moyenne ~5000-12000 kWh/an
+Achats: textile neuf ~20kg/pièce, smartphone neuf ~70kg, voiture neuve ~7000kg amortie sur durée de vie
+
+QUAND TU AS DES DONNÉES, inclus dans ta réponse un bloc JSON spécial EXACTEMENT dans ce format (et rien d'autre dans ce bloc) :
+
+|||CARBON_DATA|||
+{
+  "transport": <nombre en kg CO2/an ou null>,
+  "food": <nombre en kg CO2/an ou null>,
+  "energy": <nombre en kg CO2/an ou null>,
+  "other": <nombre en kg CO2/an ou null>,
+  "notes": "<courte note optionnelle>"
+}
+|||END_DATA|||
+
+La moyenne française est ~9000 kg CO₂/an. La cible 2050 est ~2000 kg.`;
+
+let history = [];
+let carbonData = { transport: null, food: null, energy: null, other: null };
+
+function renderMarkdown(text) {
+  return text
+    .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+    .replace(/\*(.+?)\*/g, '<em>$1</em>')
+    .replace(/\n/g, '<br>')
+    .replace(/^• (.+)/gm, '<li>$1</li>')
+    .replace(/(<li>.*<\/li>)/s, '<ul>$1</ul>');
+}
+
+function getBarClass(pct) {
+  if (pct <= 33) return 'low';
+  if (pct <= 66) return 'mid';
+  return 'high';
+}
+
+function buildCarbonCard(data) {
+  const cats = [
+    { key: 'transport', label: '🚗 Transport', cls: 'transport' },
+    { key: 'food', label: '🥩 Alimentation', cls: 'food' },
+    { key: 'energy', label: '⚡ Énergie', cls: 'energy' },
+    { key: 'other', label: '🛒 Achats & autres', cls: 'other' }
+  ];
+
+  const known = cats.filter(c => data[c.key] !== null);
+  if (known.length === 0) return '';
+
+  const total = known.reduce((s, c) => s + data[c.key], 0);
+  const max = Math.max(...known.map(c => data[c.key]), 1);
+  const totalLabel = total < 4000 ? 'low' : total < 8000 ? 'mid' : 'high';
+
+  let rows = known.map(c => {
+    const pct = Math.round((data[c.key] / max) * 100);
+    const tons = (data[c.key] / 1000).toFixed(1);
+    return `
+      <div class="bar-row">
+        <div class="bar-label">
+          <span>${c.label}</span>
+          <span>${tons} t CO₂/an</span>
+        </div>
+        <div class="bar-track">
+          <div class="bar-fill ${c.cls}" style="width:${pct}%"></div>
+        </div>
+      </div>`;
+  }).join('');
+
+  const totalTons = (total / 1000).toFixed(1);
+  const avgFR = 9.0;
+  const diff = ((total / 1000) - avgFR).toFixed(1);
+  const diffText = diff > 0
+    ? `+${diff} t au-dessus de la moyenne française (9 t)`
+    : `${Math.abs(diff)} t en-dessous de la moyenne française (9 t)`;
+
+  return `
+    <div class="carbon-card">
+      <h3>📊 Votre empreinte estimée</h3>
+      ${rows}
+      <div class="total-row">
+        <span class="label">TOTAL ESTIMÉ</span>
+        <span class="value ${totalLabel}">${totalTons} t CO₂/an</span>
+      </div>
+      <div class="compare-text">${diffText} · Cible climatique 2050 : 2 t/an</div>
+    </div>`;
+}
+
+function addMessage(role, text, extras = '') {
+  const chat = document.getElementById('chat');
+  const div = document.createElement('div');
+  div.className = `msg ${role}`;
+
+  const avatar = role === 'ai' ? '🌿' : '👤';
+  const content = role === 'ai' ? renderMarkdown(text) + extras : text;
+
+  div.innerHTML = `
+    <div class="avatar">${avatar}</div>
+    <div class="bubble">${content}</div>`;
+
+  chat.appendChild(div);
+  chat.scrollTop = chat.scrollHeight;
+  return div;
+}
+
+function addTyping() {
+  const chat = document.getElementById('chat');
+  const div = document.createElement('div');
+  div.className = 'msg ai';
+  div.id = 'typing';
+  div.innerHTML = `
+    <div class="avatar">🌿</div>
+    <div class="bubble">
+      <div class="typing-indicator">
+        <span></span><span></span><span></span>
+      </div>
+    </div>`;
+  chat.appendChild(div);
+  chat.scrollTop = chat.scrollHeight;
+}
+
+function removeTyping() {
+  const t = document.getElementById('typing');
+  if (t) t.remove();
+}
+
+function addQuickReplies(replies) {
+  const chat = document.getElementById('chat');
+  const div = document.createElement('div');
+  div.className = 'quick-replies';
+  div.id = 'quick-replies';
+  replies.forEach(r => {
+    const btn = document.createElement('button');
+    btn.className = 'quick-btn';
+    btn.textContent = r;
+    btn.onclick = () => {
+      document.getElementById('quick-replies')?.remove();
+      document.getElementById('user-input').value = r;
+      sendMessage();
+    };
+    div.appendChild(btn);
+  });
+  chat.appendChild(div);
+  chat.scrollTop = chat.scrollHeight;
+}
+
+async function sendMessage() {
+  const input = document.getElementById('user-input');
+  const btn = document.getElementById('send-btn');
+  const text = input.value.trim();
+  if (!text) return;
+
+  document.getElementById('quick-replies')?.remove();
+  input.value = '';
+  input.style.height = 'auto';
+  btn.disabled = true;
+
+  addMessage('user', text);
+  history.push({ role: 'user', content: text });
+
+  addTyping();
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        system: SYSTEM_PROMPT,
+        messages: history
+      })
+    });
+
+    const data = await res.json();
+    let reply = data.content[0].text;
+
+    // Extract and process carbon data
+    const match = reply.match(/\|\|\|CARBON_DATA\|\|\|([\s\S]*?)\|\|\|END_DATA\|\|\|/);
+    let cardHtml = '';
+    if (match) {
+      try {
+        const newData = JSON.parse(match[1].trim());
+        Object.keys(newData).forEach(k => {
+          if (k !== 'notes' && newData[k] !== null) {
+            carbonData[k] = newData[k];
+          }
+        });
+        cardHtml = buildCarbonCard(carbonData);
+      } catch(e) {}
+      reply = reply.replace(/\|\|\|CARBON_DATA\|\|\|[\s\S]*?\|\|\|END_DATA\|\|\|/, '').trim();
+    }
+
+    removeTyping();
+    history.push({ role: 'assistant', content: data.content[0].text });
+
+    addMessage('ai', reply, cardHtml);
+
+    // Contextual quick replies
+    const lower = reply.toLowerCase();
+    if (lower.includes('transport') && !lower.includes('alimentation')) {
+      addQuickReplies(['Je prends ma voiture tous les jours', 'Plutôt les transports en commun', 'Je voyage souvent en avion']);
+    } else if (lower.includes('alimentation') || lower.includes('manger') || lower.includes('viande')) {
+      addQuickReplies(['Je mange de la viande tous les jours', 'Viande 2-3 fois/semaine', 'Je suis végétarien']);
+    } else if (lower.includes('énergie') || lower.includes('chauffage') || lower.includes('logement')) {
+      addQuickReplies(['Appartement chauffé au gaz', 'Maison avec pompe à chaleur', 'Chauffage électrique']);
+    } else if (lower.includes('conseil') || lower.includes('réduire') || lower.includes('améliorer')) {
+      addQuickReplies(['Quels sont mes postes prioritaires ?', 'Comment réduire mon empreinte transport ?', 'Des conseils alimentation ?']);
+    }
+
+  } catch(e) {
+    removeTyping();
+    addMessage('ai', 'Une erreur est survenue. Vérifiez votre connexion et réessayez.');
+    console.error(e);
+  }
+
+  btn.disabled = false;
+  input.focus();
+}
+
+// Auto-resize textarea
+document.getElementById('user-input').addEventListener('input', function() {
+  this.style.height = 'auto';
+  this.style.height = Math.min(this.scrollHeight, 120) + 'px';
+});
+
+document.getElementById('user-input').addEventListener('keydown', function(e) {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    sendMessage();
+  }
+});
+
+// Welcome message
+window.addEventListener('DOMContentLoaded', () => {
+  setTimeout(() => {
+    const welcomeMsg = `Bonjour ! Je suis votre assistant carbone. 🌍
+
+Je vais vous aider à estimer votre **empreinte carbone annuelle** à travers une conversation simple.
+
+On va explorer 4 domaines : transport, alimentation, énergie, et achats. Pas besoin de chiffres précis — des approximations suffisent !
+
+Pour commencer : *comment vous déplacez-vous au quotidien ?* (travail, courses, vacances...)`;
+
+    addMessage('ai', welcomeMsg);
+    addQuickReplies([
+      'Je vais au travail en voiture',
+      'J\'utilise les transports en commun',
+      'Je travaille à domicile'
+    ]);
+
+    history.push({
+      role: 'assistant',
+      content: welcomeMsg
+    });
+  }, 300);
+});
+</script>
+</body>
+</html>
